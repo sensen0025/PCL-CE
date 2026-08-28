@@ -5,214 +5,269 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:PCL"
         mc:Ignorable="d"
-        Title="投影工坊 - 投影预览器与编辑器"
-        Height="720" Width="1120" MinHeight="550" MinWidth="850"
+        Title="投影工坊 - 3D 投影预览与编辑器"
+        Height="780" Width="1240"
+        MinHeight="600" MinWidth="960"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource ColorBrushBackground_3}"
         Style="{StaticResource MyWindow}">
-    <Grid Margin="12">
+    <Grid Background="{DynamicResource ColorBrushBackground_2}">
         <Grid.RowDefinitions>
-            <!-- 顶部标题与状态栏 -->
-            <RowDefinition Height="Auto" />
-            <!-- 主内容区 -->
-            <RowDefinition Height="*" />
-            <!-- 底部状态栏 -->
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" /> <!-- 顶部导航与文件栏 -->
+            <RowDefinition Height="Auto" /> <!-- 3D 视口工具栏 -->
+            <RowDefinition Height="*" />    <!-- 主体：3D 视口 + 侧边检查器 -->
+            <RowDefinition Height="Auto" /> <!-- 底部状态栏 -->
         </Grid.RowDefinitions>
 
-        <!-- 顶部信息栏 -->
-        <Border Grid.Row="0" Background="{DynamicResource ColorBrushBackground_2}" CornerRadius="8" Padding="15,10" Margin="0,0,0,10">
+        <!-- 1. 顶部导航与文件栏 -->
+        <Border Grid.Row="0" Background="{DynamicResource ColorBrushBackground_3}" Padding="16,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ColorBrush6}">
             <Grid>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="📐" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center" />
-                    <StackPanel Orientation="Vertical">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="TxtSchematicName" Text="请选择或拖入投影文件" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource ColorBrush1}" />
-                            <Border x:Name="BadgeFileType" Background="{DynamicResource ColorBrushHighlight}" CornerRadius="4" Margin="10,0,0,0" Padding="6,1" Visibility="Collapsed">
-                                <TextBlock x:Name="TxtFileType" Text="Litematica" FontSize="11" Foreground="White" FontWeight="Bold" />
-                            </Border>
-                        </StackPanel>
-                        <TextBlock x:Name="TxtDimensions" Text="尺寸: - × - × - | 实心方块: - | 总方块: -" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" Margin="0,3,0,0" />
-                    </StackPanel>
+                    <TextBlock Text="📦 投影工坊 3D" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Border x:Name="BadgeFileType" Background="{DynamicResource ColorBrushHighlight}" CornerRadius="4" Padding="6,2" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock x:Name="TxtFileType" Text="LITEMATIC" FontSize="10" FontWeight="Bold" Foreground="White" />
+                    </Border>
+                    <TextBlock x:Name="TxtSchematicName" Text="尚未加载文件" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush2}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                    <TextBlock x:Name="TxtDimensions" Text="尺寸: - × - × - | 实心方块: 0 | 总体积: 0" FontSize="12" Foreground="{DynamicResource ColorBrush3}" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <local:MyButton x:Name="BtnOpenFile" Text="打开投影文件" MinWidth="100" Margin="0,0,10,0" Click="BtnOpenFile_Click" />
-                    <local:MyButton x:Name="BtnSaveLitematic" Text="导出为 .litematic" MinWidth="115" Margin="0,0,10,0" ColorType="Highlight" Click="BtnSaveLitematic_Click" />
-                    <local:MyButton x:Name="BtnSaveSchem" Text="导出为 .schem" MinWidth="100" Margin="0,0,10,0" Click="BtnSaveSchem_Click" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <local:MyButton x:Name="BtnOpenFile" Text="打开文件" MinWidth="90" Margin="0,0,8,0" Click="BtnOpenFile_Click" />
+                    <local:MyButton x:Name="BtnSaveLitematic" Text="导出 .litematic" MinWidth="105" Margin="0,0,8,0" ColorType="Highlight" Click="BtnSaveLitematic_Click" />
+                    <local:MyButton x:Name="BtnSaveSchem" Text="导出 .schem" MinWidth="95" Click="BtnSaveSchem_Click" />
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- 主内容区 (左侧工具 + 中间预览 + 右侧材料) -->
-        <Grid Grid.Row="1">
+        <!-- 2. 3D 视口控制栏 -->
+        <Border Grid.Row="1" Background="{DynamicResource ColorBrushBackground_2}" Padding="16,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ColorBrush7}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 左侧：视角快捷操作与工具模式 -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="视角:" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush2}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <local:MyButton x:Name="BtnResetView" Text="重置视角" Padding="8,2" Margin="0,0,4,0" Click="BtnResetView_Click" />
+                    <local:MyButton x:Name="BtnViewIso" Text="等轴 3D" Padding="8,2" Margin="0,0,4,0" Click="BtnViewIso_Click" />
+                    <local:MyButton x:Name="BtnViewTop" Text="顶视" Padding="8,2" Margin="0,0,4,0" Click="BtnViewTop_Click" />
+                    <local:MyButton x:Name="BtnViewFront" Text="正视" Padding="8,2" Margin="0,0,12,0" Click="BtnViewFront_Click" />
+
+                    <Border Width="1" Height="16" Background="{DynamicResource ColorBrush6}" Margin="0,0,12,0" />
+
+                    <TextBlock Text="工具:" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush2}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <RadioButton x:Name="RadioToolSelect" Content="方块探测" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,0" Checked="ToolRadio_Checked" />
+                    <RadioButton x:Name="RadioToolMeasure" Content="3D 激光测距" VerticalAlignment="Center" Margin="0,0,12,0" Checked="ToolRadio_Checked" />
+                </StackPanel>
+
+                <!-- 中间：分层切片与分层拉伸 (Exploded View) -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <CheckBox x:Name="ChkAllLayers" Content="全部层" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,0" Checked="LayerControl_Changed" Unchecked="LayerControl_Changed" />
+                    <TextBlock Text="Y 切片:" Foreground="{DynamicResource ColorBrush2}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <Slider x:Name="SliderLayer" Width="130" Minimum="1" Maximum="64" Value="32" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="SliderLayer_ValueChanged" />
+                    <TextBlock x:Name="TxtLayerDisplay" Text="Y: 全部" Width="70" FontSize="11" Foreground="{DynamicResource ColorBrush2}" VerticalAlignment="Center" Margin="6,0,8,0" />
+                    <CheckBox x:Name="ChkCumulative" Content="累积" IsChecked="True" VerticalAlignment="Center" Margin="0,0,12,0" Checked="LayerControl_Changed" Unchecked="LayerControl_Changed" />
+
+                    <Border Width="1" Height="16" Background="{DynamicResource ColorBrush6}" Margin="0,0,12,0" />
+
+                    <TextBlock Text="分层拉伸:" Foreground="{DynamicResource ColorBrush2}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <Slider x:Name="SliderSpacing" Width="90" Minimum="0" Maximum="3" Value="0" SmallChange="0.5" LargeChange="1" VerticalAlignment="Center" ValueChanged="SliderSpacing_ValueChanged" />
+                    <TextBlock x:Name="TxtSpacingDisplay" Text="0x" Width="30" FontSize="11" Foreground="{DynamicResource ColorBrush2}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                </StackPanel>
+
+                <!-- 右侧：3D 视觉辅助开关 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="ChkShowBounds" Content="3D 包围盒" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" Checked="VisualToggle_Changed" Unchecked="VisualToggle_Changed" />
+                    <CheckBox x:Name="ChkShowGrid" Content="地面网格" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" Checked="VisualToggle_Changed" Unchecked="VisualToggle_Changed" />
+                    <CheckBox x:Name="ChkShowFluids" Content="流体方块" IsChecked="True" VerticalAlignment="Center" Checked="VisualToggle_Changed" Unchecked="VisualToggle_Changed" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 3. 主体工作区 (3D 视口 + 侧边栏) -->
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <!-- 左侧工具栏 -->
-                <ColumnDefinition Width="220" />
-                <!-- 中间画布 -->
                 <ColumnDefinition Width="*" />
-                <!-- 右侧材料列表 -->
-                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="330" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左侧工具栏 -->
-            <Border Grid.Column="0" Background="{DynamicResource ColorBrushBackground_2}" CornerRadius="8" Padding="12" Margin="0,0,10,0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Orientation="Vertical">
-                        <!-- 变换操作 -->
-                        <TextBlock Text="🔄 几何变换与朝向" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource ColorBrush1}" Margin="0,0,0,8" />
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <local:MyButton x:Name="BtnRotateCW" Text="顺时针 90°" Margin="0,0,4,0" Click="BtnRotateCW_Click" />
-                            <local:MyButton x:Name="BtnRotateCCW" Grid.Column="1" Text="逆时针 90°" Margin="4,0,0,0" Click="BtnRotateCCW_Click" />
-                        </Grid>
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <local:MyButton x:Name="BtnMirrorX" Text="X 水平镜像" Margin="0,0,4,0" Click="BtnMirrorX_Click" />
-                            <local:MyButton x:Name="BtnMirrorZ" Grid.Column="1" Text="Z 垂直镜像" Margin="4,0,0,0" Click="BtnMirrorZ_Click" />
-                        </Grid>
+            <!-- 3D 渲染主视口 -->
+            <Grid Grid.Column="0" Background="#181A20" ClipToBounds="True">
+                <!-- WPF 硬件加速 3D Viewport -->
+                <Viewport3D x:Name="SchematicViewport" Focusable="True">
+                    <Viewport3D.Camera>
+                        <PerspectiveCamera x:Name="MainCamera" Position="30,25,30" LookDirection="-30,-25,-30" UpDirection="0,1,0" FieldOfView="60" NearPlaneDistance="0.1" FarPlaneDistance="2000" />
+                    </Viewport3D.Camera>
+                    <ModelVisual3D x:Name="SceneLightVisual">
+                        <ModelVisual3D.Content>
+                            <Model3DGroup>
+                                <!-- 环境光 + 主太阳光 + 辅助天光 -->
+                                <AmbientLight Color="#707078" />
+                                <DirectionalLight Color="#FFFFFF" Direction="-1,-1.8,-1.2" />
+                                <DirectionalLight Color="#505060" Direction="1,1,1" />
+                            </Model3DGroup>
+                        </ModelVisual3D.Content>
+                    </ModelVisual3D>
+                    <ModelVisual3D x:Name="SceneModelVisual" />
+                    <ModelVisual3D x:Name="SceneBoundsVisual" />
+                    <ModelVisual3D x:Name="SceneGridVisual" />
+                    <ModelVisual3D x:Name="SceneMeasureVisual" />
+                </Viewport3D>
 
-                        <Separator Background="{DynamicResource ColorBrushBackground_3}" Margin="0,0,0,12" />
+                <!-- 鼠标交互透明捕获层 -->
+                <Canvas x:Name="InteractionOverlay" Background="Transparent"
+                        MouseDown="Viewport_MouseDown"
+                        MouseMove="Viewport_MouseMove"
+                        MouseUp="Viewport_MouseUp"
+                        MouseWheel="Viewport_MouseWheel" />
 
-                        <!-- 方块批量替换 -->
-                        <TextBlock Text="🎨 方块批量替换" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource ColorBrush1}" Margin="0,0,0,8" />
-                        <TextBlock Text="原方块标识 (如 dirt):" FontSize="11" Foreground="{DynamicResource ColorBrushGray3}" Margin="0,0,0,3" />
-                        <local:MyTextBox x:Name="TxtOldBlock" Text="minecraft:dirt" Margin="0,0,0,6" />
-                        <TextBlock Text="替换为目标方块 (如 stone):" FontSize="11" Foreground="{DynamicResource ColorBrushGray3}" Margin="0,0,0,3" />
-                        <local:MyTextBox x:Name="TxtNewBlock" Text="minecraft:stone" Margin="0,0,0,8" />
-                        <local:MyButton x:Name="BtnReplaceBlock" Text="执行批量替换" ColorType="Highlight" Click="BtnReplaceBlock_Click" Margin="0,0,0,6" />
-                        <local:MyButton x:Name="BtnClearFluids" Text="清除所有水/岩浆流体" Margin="0,0,0,12" Click="BtnClearFluids_Click" />
+                <!-- 空状态提示 -->
+                <StackPanel x:Name="PanelEmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock Text="📦" FontSize="56" HorizontalAlignment="Center" Opacity="0.3" Margin="0,0,0,12" />
+                    <TextBlock Text="拖拽 .litematic / .schem / .schematic / .nbt 文件至此" FontSize="15" FontWeight="SemiBold" Foreground="#888899" HorizontalAlignment="Center" />
+                    <TextBlock Text="支持 3D 空间全向旋转 (左键拖动)、平移 (右键拖动)、缩放 (滚轮)" FontSize="12" Foreground="#666677" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                </StackPanel>
 
-                        <Separator Background="{DynamicResource ColorBrushBackground_3}" Margin="0,0,0,12" />
-
-                        <!-- 实例快捷导出 -->
-                        <TextBlock Text="🚀 导出与同步" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource ColorBrush1}" Margin="0,0,0,8" />
-                        <local:MyButton x:Name="BtnExportToInstance" Text="一键保存到当前实例 schematics 文件夹" Margin="0,0,0,6" Click="BtnExportToInstance_Click" />
-                        <local:MyButton x:Name="BtnCopyMaterials" Text="复制材料清单到剪贴板" Margin="0,0,0,6" Click="BtnCopyMaterials_Click" />
+                <!-- 3D 测距与选中浮层提示 -->
+                <Border x:Name="CardMeasureInfo" Background="#E01E222B" CornerRadius="6" Padding="12,8" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16" Visibility="Collapsed" BorderBrush="#3A4050" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="📏 3D 激光测距结果" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ColorBrushHighlight}" Margin="0,0,0,4" />
+                        <TextBlock x:Name="TxtMeasureDistance" Text="直线距离: 0.00 格" FontSize="13" FontWeight="SemiBold" Foreground="White" />
+                        <TextBlock x:Name="TxtMeasureDelta" Text="跨度: ΔX=0, ΔY=0, ΔZ=0" FontSize="11" Foreground="#A0A8B8" Margin="0,2,0,4" />
+                        <local:MyButton x:Name="BtnClearMeasure" Text="清除测距" Padding="6,1" HorizontalAlignment="Left" Click="BtnClearMeasure_Click" />
                     </StackPanel>
-                </ScrollViewer>
-            </Border>
+                </Border>
+            </Grid>
 
-            <!-- 中间预览画布区 -->
-            <Border Grid.Column="1" Background="{DynamicResource ColorBrushBackground_2}" CornerRadius="8" Padding="10" Margin="0,0,10,0">
+            <!-- 右侧侧边栏 (Tab 切换：编辑变换 / 材料统计) -->
+            <Border Grid.Column="1" Background="{DynamicResource ColorBrushBackground_3}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource ColorBrush6}">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <!-- 视图与层级控制条 -->
                         <RowDefinition Height="Auto" />
-                        <!-- 画布渲染区域 -->
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <!-- 控制栏 -->
-                    <Grid Grid.Row="0" Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Y 层级:" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock x:Name="TxtLayerDisplay" Text="Y: 1 / 1" FontSize="12" Foreground="{DynamicResource ColorBrushHighlight}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        </StackPanel>
-
-                        <Slider x:Name="SliderLayer" Grid.Column="1" Minimum="1" Maximum="1" Value="1" SmallChange="1" LargeChange="5"
-                                IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" Margin="0,0,15,0"
-                                ValueChanged="SliderLayer_ValueChanged" />
-
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <CheckBox x:Name="ChkCumulative" Content="累积显示下方所有层" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0" Checked="ChkCumulative_Changed" Unchecked="ChkCumulative_Changed" />
-                            <local:MyButton x:Name="BtnResetView" Text="重置缩放" Padding="10,3" Click="BtnResetView_Click" />
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- 画布显示区域 -->
-                    <Border Grid.Row="1" Background="#1E1E24" CornerRadius="6" ClipToBounds="True"
-                            x:Name="CanvasContainer" MouseWheel="CanvasContainer_MouseWheel"
-                            MouseDown="CanvasContainer_MouseDown" MouseMove="CanvasContainer_MouseMove" MouseUp="CanvasContainer_MouseUp">
+                    <!-- Tab 选择器 -->
+                    <Border Grid.Row="0" Padding="12,10,12,6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ColorBrush7}">
                         <Grid>
-                            <Canvas x:Name="SchematicCanvas" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <TextBlock x:Name="TxtEmptyHint" Text="将 .litematic / .schem / .nbt 投影文件拖拽至此处即可预览"
-                                       Foreground="#888899" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <local:MyButton x:Name="BtnTabMaterials" Text="材料清单" ColorType="Highlight" Margin="0,0,4,0" Click="BtnTab_Click" />
+                            <local:MyButton x:Name="BtnTabEdit" Grid.Column="1" Text="编辑与变换" Margin="4,0,0,0" Click="BtnTab_Click" />
                         </Grid>
                     </Border>
-                </Grid>
-            </Border>
 
-            <!-- 右侧材料统计列表 -->
-            <Border Grid.Column="2" Background="{DynamicResource ColorBrushBackground_2}" CornerRadius="8" Padding="12">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                    <!-- Tab 1: 材料统计面板 -->
+                    <Grid x:Name="PanelTabMaterials" Grid.Row="1" Margin="12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Text="📦 材料统计清单" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource ColorBrush1}" Margin="0,0,0,8" />
-                    <local:MyTextBox Grid.Row="1" x:Name="TxtSearchMaterial" Text="" Margin="0,0,0,8" TextChanged="TxtSearchMaterial_TextChanged" />
+                        <!-- 材料概览 -->
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <TextBlock x:Name="TxtMaterialKinds" Text="种类: 0 种" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush2}" />
+                            <TextBlock x:Name="TxtMaterialTotal" Text="实心方块: 0 个" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush2}" HorizontalAlignment="Right" />
+                        </Grid>
 
-                    <!-- 材料列表 -->
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl x:Name="ListMaterials">
-                            <ItemsControl.ItemTemplate>
+                        <!-- 搜索框 -->
+                        <TextBox x:Name="TxtSearchMaterial" Grid.Row="1" Height="28" Padding="6,3" VerticalContentAlignment="Center" Margin="0,0,0,8" TextChanged="TxtSearchMaterial_TextChanged" Tag="搜索材料名称..." />
+
+                        <!-- 材料列表 -->
+                        <ListBox x:Name="ListMaterials" Grid.Row="2" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{DynamicResource ColorBrushBackground_1}" CornerRadius="6" Padding="8,6" Margin="0,0,0,5">
+                                    <Border Padding="6,5" CornerRadius="4" Margin="0,1" Background="{DynamicResource ColorBrushBackground_2}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Width="16" Height="16" CornerRadius="3" Background="{Binding ColorBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                            <Border Width="12" Height="12" CornerRadius="2" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ColorBrush1}" />
-                                                <TextBlock Text="{Binding StackInfo}" FontSize="10" Foreground="{DynamicResource ColorBrushGray3}" />
+                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding StackInfo}" FontSize="10" Foreground="{DynamicResource ColorBrush3}" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding CountStr}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ColorBrushHighlight}" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding CountStr}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ColorBrushHighlight}" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
 
-                    <!-- 底部总计与导出 -->
-                    <Border Grid.Row="3" Margin="0,8,0,0" Padding="0,6,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ColorBrushBackground_3}">
-                        <Grid>
+                        <!-- 底部导出与快速操作 -->
+                        <Grid Grid.Row="3" Margin="0,10,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock x:Name="TxtMaterialKinds" Text="种类: 0 种" FontSize="11" Foreground="{DynamicResource ColorBrushGray3}" />
-                                <TextBlock x:Name="TxtMaterialTotal" Text="实心方块: 0 个" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ColorBrush1}" />
-                            </StackPanel>
-                            <local:MyButton Grid.Column="1" Text="导出 TXT" Click="BtnExportTxt_Click" />
+                            <local:MyButton x:Name="BtnCopyMaterials" Text="复制清单" Margin="0,0,4,0" Click="BtnCopyMaterials_Click" />
+                            <local:MyButton x:Name="BtnExportTxt" Grid.Column="1" Text="导出 TXT" Margin="4,0,0,0" Click="BtnExportTxt_Click" />
                         </Grid>
-                    </Border>
+                    </Grid>
+
+                    <!-- Tab 2: 编辑与几何变换面板 -->
+                    <ScrollViewer x:Name="PanelTabEdit" Grid.Row="1" Margin="12" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <!-- 几何旋转与镜像 -->
+                            <TextBlock Text="🔄 3D 几何变换" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ColorBrush1}" Margin="0,0,0,8" />
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:MyButton x:Name="BtnRotateCW" Text="顺时针 90°" Margin="0,0,4,0" Click="BtnRotateCW_Click" />
+                                <local:MyButton x:Name="BtnRotateCCW" Grid.Column="1" Text="逆时针 90°" Margin="4,0,0,0" Click="BtnRotateCCW_Click" />
+                            </Grid>
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:MyButton x:Name="BtnMirrorX" Text="X 水平镜像" Margin="0,0,4,0" Click="BtnMirrorX_Click" />
+                                <local:MyButton x:Name="BtnMirrorZ" Grid.Column="1" Text="Z 垂直镜像" Margin="4,0,0,0" Click="BtnMirrorZ_Click" />
+                            </Grid>
+
+                            <!-- 方块批量替换 -->
+                            <TextBlock Text="✏️ 方块批量替换" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ColorBrush1}" Margin="0,0,0,8" />
+                            <TextBlock Text="原方块 (如 stone):" FontSize="11" Foreground="{DynamicResource ColorBrush3}" Margin="0,0,0,3" />
+                            <TextBox x:Name="TxtOldBlock" Height="26" Padding="4,2" Margin="0,0,0,6" />
+                            <TextBlock Text="替换为目标方块 (如 glass):" FontSize="11" Foreground="{DynamicResource ColorBrush3}" Margin="0,0,0,3" />
+                            <TextBox x:Name="TxtNewBlock" Height="26" Padding="4,2" Margin="0,0,0,8" />
+                            <local:MyButton x:Name="BtnReplaceBlock" Text="执行批量替换" ColorType="Highlight" Margin="0,0,0,16" Click="BtnReplaceBlock_Click" />
+
+                            <!-- 常用快捷操作 -->
+                            <TextBlock Text="⚡ 快捷清理与同步" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ColorBrush1}" Margin="0,0,0,8" />
+                            <local:MyButton x:Name="BtnClearFluids" Text="清除所有水/岩浆流体" Margin="0,0,0,6" Click="BtnClearFluids_Click" />
+                            <local:MyButton x:Name="BtnExportToInstance" Text="同步到当前实例 schematics" Margin="0,0,0,6" Click="BtnExportToInstance_Click" />
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Border>
         </Grid>
 
-        <!-- 底部状态栏 -->
-        <Border Grid.Row="2" Background="{DynamicResource ColorBrushBackground_2}" CornerRadius="6" Padding="10,5" Margin="0,10,0,0">
+        <!-- 4. 底部状态栏 -->
+        <Border Grid.Row="3" Background="{DynamicResource ColorBrushBackground_3}" Padding="16,6" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ColorBrush6}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="TxtStatus" Text="就绪 - 支持拖入 .litematic, .schem, .schematic, .nbt 投影文件" FontSize="11" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="投影工坊 (Schematic Workshop)" FontSize="11" Foreground="{DynamicResource ColorBrushGray4}" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtStatus" Text="就绪" FontSize="11" Foreground="{DynamicResource ColorBrush3}" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtRenderStats" Grid.Column="1" Text="顶点: 0 | 面数: 0" FontSize="11" Foreground="{DynamicResource ColorBrush3}" VerticalAlignment="Center" />
             </Grid>
         </Border>
     </Grid>
