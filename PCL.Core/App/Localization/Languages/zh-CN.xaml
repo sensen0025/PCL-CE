@@ -3505,6 +3505,14 @@
     <sys:String x:Key="Tools.Test.Skin.Title">下载正版玩家的皮肤</sys:String>
     <sys:String x:Key="Tools.Test.Skin.TooFrequent">获取皮肤太过频繁，请 5 分钟之后再试！</sys:String>
 
+    <!-- Tools.Test.Schematic -->
+
+    <sys:String x:Key="Tools.Test.Schematic.Title">投影工坊 (预览器与编辑器)</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.Description">解析与预览 Minecraft 投影建筑（支持 .litematic、.schem、.schematic、.nbt），支持分层切片预览、材料清单统计换算、方块批量替换与跨格式转换导出。</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.Select">选择文件</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.OpenWorkshop">打开投影预览与编辑器</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.CopyMaterials">复制材料清单</sys:String>
+
     <!-- Update -->
 
     <sys:String x:Key="Update.Action">更新</sys:String>

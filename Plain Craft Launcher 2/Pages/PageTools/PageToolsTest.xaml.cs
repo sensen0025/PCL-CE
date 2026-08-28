@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -758,4 +758,69 @@ public partial class PageToolsTest
         SaveCacheDownloadFolder(sender, e);
         TextDownloadName_ValidateChanged(sender, e);
     }
+
+    #region 投影工坊
+
+    private void TextSchematicPath_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            if (files != null && files.Length > 0)
+            {
+                TextSchematicPath.Text = files[0];
+            }
+        }
+    }
+
+    private void TextSchematicPath_PreviewDragOver(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+    }
+
+    private void BtnSelectSchematic_Click(object sender, MouseButtonEventArgs e)
+    {
+        var path = SystemDialogs.SelectFile(
+            "Minecraft 投影文件 (*.litematic;*.schem;*.schematic;*.nbt)|*.litematic;*.schem;*.schematic;*.nbt|所有文件 (*.*)|*.*",
+            "选择 Minecraft 投影或结构文件");
+
+        if (!string.IsNullOrEmpty(path))
+        {
+            TextSchematicPath.Text = path;
+        }
+    }
+
+    private void BtnOpenSchematicViewer_Click(object sender, MouseButtonEventArgs e)
+    {
+        var filePath = TextSchematicPath.Text?.Trim();
+        var viewer = new WindowSchematicViewer(filePath);
+        viewer.Show();
+        viewer.Activate();
+    }
+
+    private void BtnFastMaterials_Click(object sender, MouseButtonEventArgs e)
+    {
+        var filePath = TextSchematicPath.Text?.Trim();
+        if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
+        {
+            HintService.Hint("请先选择一个有效的投影文件！", HintType.Error);
+            return;
+        }
+
+        try
+        {
+            var model = ModSchematic.Load(filePath);
+            ModBase.ClipboardSet(model.GenerateMaterialsText(), false);
+            HintService.Hint($"材料清单已复制到剪贴板！(共 {model.SolidBlocks:N0} 个方块)", HintType.Success);
+        }
+        catch (Exception ex)
+        {
+            ModBase.Log(ex, "快速读取材料清单失败");
+            HintService.Hint($"读取材料清单失败: {ex.Message}", HintType.Error);
+        }
+    }
+
+    #endregion
 }
+

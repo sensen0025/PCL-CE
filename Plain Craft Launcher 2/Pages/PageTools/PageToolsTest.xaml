@@ -230,6 +230,29 @@
                     </Border>
                 </StackPanel>
             </local:MyCard>
+            <local:MyCard x:Name="CardSchematic" Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Schematic.Title}" CanSwap="True">
+                <StackPanel Orientation="Vertical" Margin="25,35,25,20">
+                    <TextBlock Text="{DynamicResource Tools.Test.Schematic.Description}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <local:MyTextBox x:Name="TextSchematicPath" Margin="0,0,10,0" VerticalAlignment="Center" AllowDrop="True" Drop="TextSchematicPath_Drop" PreviewDragOver="TextSchematicPath_PreviewDragOver" />
+                        <local:MyButton x:Name="BtnSelectSchematic" Grid.Column="1" Text="{DynamicResource Tools.Test.Schematic.Select}" Width="120" Height="35" Click="BtnSelectSchematic_Click" />
+                    </Grid>
+                    <Grid Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <local:MyButton x:Name="BtnOpenSchematicViewer" Grid.Column="1" Text="{DynamicResource Tools.Test.Schematic.OpenWorkshop}" ColorType="Highlight" Width="170" Height="35" Margin="0,0,12,0" Click="BtnOpenSchematicViewer_Click" />
+                        <local:MyButton x:Name="BtnFastMaterials" Grid.Column="2" Text="{DynamicResource Tools.Test.Schematic.CopyMaterials}" Width="150" Height="35" Click="BtnFastMaterials_Click" />
+                    </Grid>
+                </StackPanel>
+            </local:MyCard>
         </StackPanel>
     </local:MyScrollViewer>
 </local:MyPageRight>

@@ -3505,6 +3505,14 @@
     <sys:String x:Key="Tools.Test.Skin.Title">下載微軟玩家的外觀</sys:String>
     <sys:String x:Key="Tools.Test.Skin.TooFrequent">取得外觀太過頻繁，請 5 分鐘後再試！</sys:String>
 
+    <!-- Tools.Test.Schematic -->
+
+    <sys:String x:Key="Tools.Test.Schematic.Title">投影工坊 (預覽器與編輯器)</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.Description">解析與預覽 Minecraft 投影建築（支援 .litematic、.schem、.schematic、.nbt），支援分層切片預覽、材料清單統計換算、方塊批次替換與跨格式轉換匯出。</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.Select">選擇檔案</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.OpenWorkshop">開啟投影預覽與編輯器</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.CopyMaterials">複製材料清單</sys:String>
+
     <!-- Update -->
 
     <sys:String x:Key="Update.Action">更新</sys:String>

@@ -3505,6 +3505,14 @@
     <sys:String x:Key="Tools.Test.Skin.Title">Download a player's official skin</sys:String>
     <sys:String x:Key="Tools.Test.Skin.TooFrequent">Skin fetch has been rate-limited. Please try again in 5 minutes!</sys:String>
 
+    <!-- Tools.Test.Schematic -->
+
+    <sys:String x:Key="Tools.Test.Schematic.Title">Schematic Workshop (Viewer &amp; Editor)</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.Description">Parse and preview Minecraft schematics (.litematic, .schem, .schematic, .nbt) with layer slicing, materials statistics, block replacement, and format conversion.</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.Select">Select File</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.OpenWorkshop">Open Schematic Workshop</sys:String>
+    <sys:String x:Key="Tools.Test.Schematic.CopyMaterials">Copy Materials List</sys:String>
+
     <!-- Update -->
 
     <sys:String x:Key="Update.Action">Update</sys:String>
