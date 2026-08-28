@@ -229,7 +229,7 @@ public partial class WindowSchematicViewer : Window
         RenderCurrentLayer();
     }
 
-    private void BtnResetView_Click(object sender, RoutedEventArgs e)
+    private void BtnResetView_Click(object sender, MouseButtonEventArgs e)
     {
         ResetCanvasView();
     }
@@ -289,7 +289,7 @@ public partial class WindowSchematicViewer : Window
         }
     }
 
-    private void BtnOpenFile_Click(object sender, RoutedEventArgs e)
+    private void BtnOpenFile_Click(object sender, MouseButtonEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
@@ -303,7 +303,7 @@ public partial class WindowSchematicViewer : Window
         }
     }
 
-    private void BtnSaveLitematic_Click(object sender, RoutedEventArgs e)
+    private void BtnSaveLitematic_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null)
         {
@@ -333,7 +333,7 @@ public partial class WindowSchematicViewer : Window
         }
     }
 
-    private void BtnSaveSchem_Click(object sender, RoutedEventArgs e)
+    private void BtnSaveSchem_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null)
         {
@@ -363,7 +363,7 @@ public partial class WindowSchematicViewer : Window
         }
     }
 
-    private void BtnRotateCW_Click(object sender, RoutedEventArgs e)
+    private void BtnRotateCW_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null) return;
         currentModel.RotateClockwise90();
@@ -372,7 +372,7 @@ public partial class WindowSchematicViewer : Window
         HintService.Hint("投影已顺时针旋转 90°", HintType.Success);
     }
 
-    private void BtnRotateCCW_Click(object sender, RoutedEventArgs e)
+    private void BtnRotateCCW_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null) return;
         currentModel.RotateCounterClockwise90();
@@ -381,7 +381,7 @@ public partial class WindowSchematicViewer : Window
         HintService.Hint("投影已逆时针旋转 90°", HintType.Success);
     }
 
-    private void BtnMirrorX_Click(object sender, RoutedEventArgs e)
+    private void BtnMirrorX_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null) return;
         currentModel.MirrorX();
@@ -389,7 +389,7 @@ public partial class WindowSchematicViewer : Window
         HintService.Hint("投影已沿 X 轴水平镜像翻转", HintType.Success);
     }
 
-    private void BtnMirrorZ_Click(object sender, RoutedEventArgs e)
+    private void BtnMirrorZ_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null) return;
         currentModel.MirrorZ();
@@ -397,7 +397,7 @@ public partial class WindowSchematicViewer : Window
         HintService.Hint("投影已沿 Z 轴镜像翻转", HintType.Success);
     }
 
-    private void BtnReplaceBlock_Click(object sender, RoutedEventArgs e)
+    private void BtnReplaceBlock_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null)
         {
@@ -420,7 +420,7 @@ public partial class WindowSchematicViewer : Window
         HintService.Hint($"已成功将 {count:N0} 个 {oldName} 替换为 {newName}！", HintType.Success);
     }
 
-    private void BtnClearFluids_Click(object sender, RoutedEventArgs e)
+    private void BtnClearFluids_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null) return;
         var count = currentModel.ReplaceBlock("water", "air");
@@ -433,7 +433,7 @@ public partial class WindowSchematicViewer : Window
         HintService.Hint($"已清除 {count:N0} 个流体方块！", HintType.Success);
     }
 
-    private void BtnExportToInstance_Click(object sender, RoutedEventArgs e)
+    private void BtnExportToInstance_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null)
         {
@@ -459,7 +459,7 @@ public partial class WindowSchematicViewer : Window
         }
     }
 
-    private void BtnCopyMaterials_Click(object sender, RoutedEventArgs e)
+    private void BtnCopyMaterials_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null)
         {
@@ -472,7 +472,7 @@ public partial class WindowSchematicViewer : Window
         HintService.Hint("材料清单已复制到剪贴板！", HintType.Success);
     }
 
-    private void BtnExportTxt_Click(object sender, RoutedEventArgs e)
+    private void BtnExportTxt_Click(object sender, MouseButtonEventArgs e)
     {
         if (currentModel == null)
         {
