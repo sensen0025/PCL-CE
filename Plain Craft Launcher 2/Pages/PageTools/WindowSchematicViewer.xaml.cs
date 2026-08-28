@@ -15,6 +15,7 @@ namespace PCL;
 
 public partial class WindowSchematicViewer : Window
 {
+    private bool isInitialized;
     private ModSchematic.SchematicModel? currentModel;
 
     // 3D 摄像机轨道参数 (Spherical Orbit Coordinates)
@@ -42,6 +43,8 @@ public partial class WindowSchematicViewer : Window
     public WindowSchematicViewer(string? initialFilePath = null)
     {
         InitializeComponent();
+        isInitialized = true;
+
         AllowDrop = true;
         Drop += WindowSchematicViewer_Drop;
         DragEnter += WindowSchematicViewer_DragEnter;
@@ -76,31 +79,34 @@ public partial class WindowSchematicViewer : Window
     {
         try
         {
-            TxtStatus.Text = $"正在读取投影文件: {Path.GetFileName(filePath)}...";
+            if (TxtStatus != null) TxtStatus.Text = $"正在读取投影文件: {Path.GetFileName(filePath)}...";
             currentModel = await Task.Run(() => ModSchematic.Load(filePath));
 
-            TxtSchematicName.Text = currentModel.Name;
-            TxtFileType.Text = currentModel.FileType;
-            BadgeFileType.Visibility = Visibility.Visible;
-            TxtDimensions.Text = $"尺寸: {currentModel.Width} × {currentModel.Height} × {currentModel.Length} | 实心方块: {currentModel.SolidBlocks:N0} | 总体积: {currentModel.TotalVolume:N0}";
+            if (TxtSchematicName != null) TxtSchematicName.Text = currentModel.Name;
+            if (TxtFileType != null) TxtFileType.Text = currentModel.FileType;
+            if (BadgeFileType != null) BadgeFileType.Visibility = Visibility.Visible;
+            if (TxtDimensions != null) TxtDimensions.Text = $"尺寸: {currentModel.Width} × {currentModel.Height} × {currentModel.Length} | 实心方块: {currentModel.SolidBlocks:N0} | 总体积: {currentModel.TotalVolume:N0}";
 
-            SliderLayer.Minimum = 1;
-            SliderLayer.Maximum = Math.Max(1, currentModel.Height);
-            SliderLayer.Value = currentModel.Height;
+            if (SliderLayer != null)
+            {
+                SliderLayer.Minimum = 1;
+                SliderLayer.Maximum = Math.Max(1, currentModel.Height);
+                SliderLayer.Value = currentModel.Height;
+            }
             UpdateLayerDisplay();
 
-            PanelEmptyHint.Visibility = Visibility.Collapsed;
+            if (PanelEmptyHint != null) PanelEmptyHint.Visibility = Visibility.Collapsed;
             ResetCameraToModel();
             RefreshMaterialsList();
             await Rebuild3DSceneAsync();
 
-            TxtStatus.Text = $"已加载: {Path.GetFileName(filePath)} (共 {currentModel.SolidBlocks:N0} 个方块)";
+            if (TxtStatus != null) TxtStatus.Text = $"已加载: {Path.GetFileName(filePath)} (共 {currentModel.SolidBlocks:N0} 个方块)";
             HintService.Hint($"已成功加载 3D 投影: {currentModel.Name}", HintType.Success);
         }
         catch (Exception ex)
         {
             ModBase.Log(ex, $"加载投影文件失败: {filePath}");
-            TxtStatus.Text = $"加载失败: {ex.Message}";
+            if (TxtStatus != null) TxtStatus.Text = $"加载失败: {ex.Message}";
             HintService.Hint($"加载投影失败: {ex.Message}", HintType.Error);
         }
     }
@@ -109,123 +115,128 @@ public partial class WindowSchematicViewer : Window
 
     private async Task Rebuild3DSceneAsync()
     {
-        if (currentModel == null || currentModel.Width == 0 || currentModel.Height == 0 || currentModel.Length == 0)
+        if (!isInitialized || currentModel == null || currentModel.Width == 0 || currentModel.Height == 0 || currentModel.Length == 0)
         {
-            SceneModelVisual.Content = null;
-            SceneBoundsVisual.Content = null;
-            SceneGridVisual.Content = null;
+            if (SceneModelVisual != null) SceneModelVisual.Content = null;
+            if (SceneBoundsVisual != null) SceneBoundsVisual.Content = null;
+            if (SceneGridVisual != null) SceneGridVisual.Content = null;
             return;
         }
 
         var model = currentModel;
-        var isAllLayers = ChkAllLayers.IsChecked == true;
-        var maxLayer = (int)SliderLayer.Value - 1;
-        var isCumulative = ChkCumulative.IsChecked == true;
-        var spacing = SliderSpacing.Value;
-        var showFluids = ChkShowFluids.IsChecked == true;
+        var isAllLayers = ChkAllLayers?.IsChecked == true;
+        var maxLayer = SliderLayer != null ? (int)SliderLayer.Value - 1 : model.Height - 1;
+        var isCumulative = ChkCumulative?.IsChecked == true;
+        var spacing = SliderSpacing?.Value ?? 0;
+        var showFluids = ChkShowFluids?.IsChecked == true;
 
         int totalVertices = 0;
         int totalFaces = 0;
 
-        var modelGroup = await Task.Run(() =>
+        try
         {
-            var group = new Model3DGroup();
-
-            // 针对每个调色板条目构建独立的 MeshGeometry3D（同材质批量合并）
-            var paletteMeshes = new Dictionary<int, MeshGeometry3D>();
-
-            int w = model.Width;
-            int h = model.Height;
-            int l = model.Length;
-
-            int startY = isAllLayers ? 0 : (isCumulative ? 0 : maxLayer);
-            int endY = isAllLayers ? h - 1 : maxLayer;
-            if (startY < 0) startY = 0;
-            if (endY >= h) endY = h - 1;
-
-            for (int y = startY; y <= endY; y++)
+            var modelGroup = await Task.Run(() =>
             {
-                double renderY = y * (1.0 + spacing);
+                var group = new Model3DGroup();
+                var paletteMeshes = new Dictionary<int, MeshGeometry3D>();
 
-                for (int x = 0; x < w; x++)
-                for (int z = 0; z < l; z++)
+                int w = model.Width;
+                int h = model.Height;
+                int l = model.Length;
+
+                int startY = isAllLayers ? 0 : (isCumulative ? 0 : maxLayer);
+                int endY = isAllLayers ? h - 1 : maxLayer;
+                if (startY < 0) startY = 0;
+                if (endY >= h) endY = h - 1;
+
+                for (int y = startY; y <= endY; y++)
                 {
-                    int palIdx = model.BlockGrid[x, y, z];
-                    if (palIdx < 0 || palIdx >= model.Palette.Count) continue;
+                    double renderY = y * (1.0 + spacing);
 
-                    string blockState = model.Palette[palIdx];
-                    string baseName = ModSchematic.GetBaseBlockName(blockState);
-                    if (ModSchematic.IsAirBlock(baseName)) continue;
-
-                    bool isFluid = baseName.Contains("water") || baseName.Contains("lava");
-                    if (!showFluids && isFluid) continue;
-
-                    // 检查 6 个方向邻居是否遮挡面 (Face Culling & Occlusion)
-                    bool up = (y == h - 1) || IsTransparentOrAir(model, x, y + 1, z, showFluids);
-                    bool down = (y == 0) || IsTransparentOrAir(model, x, y - 1, z, showFluids);
-                    bool north = (z == 0) || IsTransparentOrAir(model, x, y, z - 1, showFluids);
-                    bool south = (z == l - 1) || IsTransparentOrAir(model, x, y, z + 1, showFluids);
-                    bool west = (x == 0) || IsTransparentOrAir(model, x - 1, y, z, showFluids);
-                    bool east = (x == w - 1) || IsTransparentOrAir(model, x + 1, y, z, showFluids);
-
-                    if (!up && !down && !north && !south && !west && !east) continue;
-
-                    if (!paletteMeshes.TryGetValue(palIdx, out var mesh))
+                    for (int x = 0; x < w; x++)
+                    for (int z = 0; z < l; z++)
                     {
-                        mesh = new MeshGeometry3D();
-                        paletteMeshes[palIdx] = mesh;
+                        int palIdx = model.BlockGrid[x, y, z];
+                        if (palIdx < 0 || palIdx >= model.Palette.Count) continue;
+
+                        string blockState = model.Palette[palIdx];
+                        string baseName = ModSchematic.GetBaseBlockName(blockState);
+                        if (ModSchematic.IsAirBlock(baseName)) continue;
+
+                        bool isFluid = baseName.Contains("water") || baseName.Contains("lava");
+                        if (!showFluids && isFluid) continue;
+
+                        // 检查 6 个方向邻居是否遮挡面 (Face Culling & Occlusion)
+                        bool up = (y == h - 1) || IsTransparentOrAir(model, x, y + 1, z, showFluids);
+                        bool down = (y == 0) || IsTransparentOrAir(model, x, y - 1, z, showFluids);
+                        bool north = (z == 0) || IsTransparentOrAir(model, x, y, z - 1, showFluids);
+                        bool south = (z == l - 1) || IsTransparentOrAir(model, x, y, z + 1, showFluids);
+                        bool west = (x == 0) || IsTransparentOrAir(model, x - 1, y, z, showFluids);
+                        bool east = (x == w - 1) || IsTransparentOrAir(model, x + 1, y, z, showFluids);
+
+                        if (!up && !down && !north && !south && !west && !east) continue;
+
+                        if (!paletteMeshes.TryGetValue(palIdx, out var mesh))
+                        {
+                            mesh = new MeshGeometry3D();
+                            paletteMeshes[palIdx] = mesh;
+                        }
+
+                        // 烘焙各朝向面
+                        if (up) AddQuad(mesh, new Point3D(x, renderY + 1, z), new Point3D(x + 1, renderY + 1, z), new Point3D(x + 1, renderY + 1, z + 1), new Point3D(x, renderY + 1, z + 1), new Vector3D(0, 1, 0));
+                        if (down) AddQuad(mesh, new Point3D(x, renderY, z + 1), new Point3D(x + 1, renderY, z + 1), new Point3D(x + 1, renderY, z), new Point3D(x, renderY, z), new Vector3D(0, -1, 0));
+                        if (north) AddQuad(mesh, new Point3D(x + 1, renderY, z), new Point3D(x + 1, renderY + 1, z), new Point3D(x, renderY + 1, z), new Point3D(x, renderY, z), new Vector3D(0, 0, -1));
+                        if (south) AddQuad(mesh, new Point3D(x, renderY, z + 1), new Point3D(x, renderY + 1, z + 1), new Point3D(x + 1, renderY + 1, z + 1), new Point3D(x + 1, renderY, z + 1), new Vector3D(0, 0, 1));
+                        if (west) AddQuad(mesh, new Point3D(x, renderY, z), new Point3D(x, renderY + 1, z), new Point3D(x, renderY + 1, z + 1), new Point3D(x, renderY, z + 1), new Vector3D(-1, 0, 0));
+                        if (east) AddQuad(mesh, new Point3D(x + 1, renderY, z + 1), new Point3D(x + 1, renderY + 1, z + 1), new Point3D(x + 1, renderY + 1, z), new Point3D(x + 1, renderY, z), new Vector3D(1, 0, 0));
                     }
-
-                    // 烘焙各朝向面
-                    if (up) AddQuad(mesh, new Point3D(x, renderY + 1, z), new Point3D(x + 1, renderY + 1, z), new Point3D(x + 1, renderY + 1, z + 1), new Point3D(x, renderY + 1, z + 1), new Vector3D(0, 1, 0));
-                    if (down) AddQuad(mesh, new Point3D(x, renderY, z + 1), new Point3D(x + 1, renderY, z + 1), new Point3D(x + 1, renderY, z), new Point3D(x, renderY, z), new Vector3D(0, -1, 0));
-                    if (north) AddQuad(mesh, new Point3D(x + 1, renderY, z), new Point3D(x + 1, renderY + 1, z), new Point3D(x, renderY + 1, z), new Point3D(x, renderY, z), new Vector3D(0, 0, -1));
-                    if (south) AddQuad(mesh, new Point3D(x, renderY, z + 1), new Point3D(x, renderY + 1, z + 1), new Point3D(x + 1, renderY + 1, z + 1), new Point3D(x + 1, renderY, z + 1), new Vector3D(0, 0, 1));
-                    if (west) AddQuad(mesh, new Point3D(x, renderY, z), new Point3D(x, renderY + 1, z), new Point3D(x, renderY + 1, z + 1), new Point3D(x, renderY, z + 1), new Vector3D(-1, 0, 0));
-                    if (east) AddQuad(mesh, new Point3D(x + 1, renderY, z + 1), new Point3D(x + 1, renderY + 1, z + 1), new Point3D(x + 1, renderY + 1, z), new Point3D(x + 1, renderY, z), new Vector3D(1, 0, 0));
                 }
-            }
 
-            // 生成 GeometryModel3D
-            foreach (var kv in paletteMeshes)
-            {
-                var mesh = kv.Value;
-                if (mesh.Positions.Count == 0) continue;
-
-                mesh.Freeze(); // 冻结网格以获得最大渲染性能
-
-                string blockState = model.Palette[kv.Key];
-                string baseName = ModSchematic.GetBaseBlockName(blockState);
-                Color color = ModSchematic.GetBlockColor(baseName);
-
-                bool isGlass = baseName.Contains("glass") || baseName.Contains("ice");
-                if (isGlass) color.A = 160;
-
-                var brush = new SolidColorBrush(color);
-                brush.Freeze();
-
-                var material = new DiffuseMaterial(brush);
-                material.Freeze();
-
-                var geoModel = new GeometryModel3D(mesh, material)
+                // 生成 GeometryModel3D
+                foreach (var kv in paletteMeshes)
                 {
-                    BackMaterial = isGlass ? material : null
-                };
-                geoModel.Freeze();
-                group.Children.Add(geoModel);
+                    var mesh = kv.Value;
+                    if (mesh.Positions.Count == 0) continue;
 
-                totalVertices += mesh.Positions.Count;
-                totalFaces += mesh.TriangleIndices.Count / 3;
-            }
+                    mesh.Freeze();
 
-            group.Freeze();
-            return group;
-        });
+                    string blockState = model.Palette[kv.Key];
+                    string baseName = ModSchematic.GetBaseBlockName(blockState);
+                    Color color = ModSchematic.GetBlockColor(baseName);
 
-        SceneModelVisual.Content = modelGroup;
-        TxtRenderStats.Text = $"顶点: {totalVertices:N0} | 面数: {totalFaces:N0}";
+                    bool isGlass = baseName.Contains("glass") || baseName.Contains("ice");
+                    if (isGlass) color.A = 160;
 
-        RebuildAuxiliaryVisuals();
+                    var brush = new SolidColorBrush(color);
+                    brush.Freeze();
+
+                    var material = new DiffuseMaterial(brush);
+                    material.Freeze();
+
+                    var geoModel = new GeometryModel3D(mesh, material)
+                    {
+                        BackMaterial = isGlass ? material : null
+                    };
+                    geoModel.Freeze();
+                    group.Children.Add(geoModel);
+
+                    totalVertices += mesh.Positions.Count;
+                    totalFaces += mesh.TriangleIndices.Count / 3;
+                }
+
+                group.Freeze();
+                return group;
+            });
+
+            if (SceneModelVisual != null) SceneModelVisual.Content = modelGroup;
+            if (TxtRenderStats != null) TxtRenderStats.Text = $"顶点: {totalVertices:N0} | 面数: {totalFaces:N0}";
+
+            RebuildAuxiliaryVisuals();
+        }
+        catch (Exception ex)
+        {
+            ModBase.Log(ex, "构建 3D 视口网格失败");
+        }
     }
 
     private static bool IsTransparentOrAir(ModSchematic.SchematicModel model, int x, int y, int z, bool showFluids)
@@ -265,13 +276,13 @@ public partial class WindowSchematicViewer : Window
 
     private void RebuildAuxiliaryVisuals()
     {
-        if (currentModel == null) return;
+        if (!isInitialized || currentModel == null) return;
 
         // 1. 3D 包围盒 (Bounding Box)
-        if (ChkShowBounds.IsChecked == true)
+        if (ChkShowBounds?.IsChecked == true && SceneBoundsVisual != null)
         {
             var boundsGroup = new Model3DGroup();
-            double spacing = SliderSpacing.Value;
+            double spacing = SliderSpacing?.Value ?? 0;
             double w = currentModel.Width;
             double h = currentModel.Height * (1.0 + spacing);
             double l = currentModel.Length;
@@ -286,13 +297,13 @@ public partial class WindowSchematicViewer : Window
             boundsGroup.Freeze();
             SceneBoundsVisual.Content = boundsGroup;
         }
-        else
+        else if (SceneBoundsVisual != null)
         {
             SceneBoundsVisual.Content = null;
         }
 
         // 2. 地面网格 (Ground Grid)
-        if (ChkShowGrid.IsChecked == true)
+        if (ChkShowGrid?.IsChecked == true && SceneGridVisual != null)
         {
             var gridGroup = new Model3DGroup();
             var gridMesh = new MeshGeometry3D();
@@ -310,7 +321,7 @@ public partial class WindowSchematicViewer : Window
             gridGroup.Freeze();
             SceneGridVisual.Content = gridGroup;
         }
-        else
+        else if (SceneGridVisual != null)
         {
             SceneGridVisual.Content = null;
         }
@@ -372,7 +383,9 @@ public partial class WindowSchematicViewer : Window
 
     private void UpdateMeasureVisual()
     {
-        if (measurePointA != null && measurePointB != null)
+        if (!isInitialized) return;
+
+        if (measurePointA != null && measurePointB != null && SceneMeasureVisual != null)
         {
             var measureGroup = new Model3DGroup();
             var mesh = new MeshGeometry3D();
@@ -391,21 +404,21 @@ public partial class WindowSchematicViewer : Window
             double dz = Math.Abs(measurePointB.Value.Z - measurePointA.Value.Z);
             double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
 
-            TxtMeasureDistance.Text = $"直线距离: {dist:F2} 格";
-            TxtMeasureDelta.Text = $"跨度: ΔX={dx:F0}, ΔY={dy:F0}, ΔZ={dz:F0}";
-            CardMeasureInfo.Visibility = Visibility.Visible;
+            if (TxtMeasureDistance != null) TxtMeasureDistance.Text = $"直线距离: {dist:F2} 格";
+            if (TxtMeasureDelta != null) TxtMeasureDelta.Text = $"跨度: ΔX={dx:F0}, ΔY={dy:F0}, ΔZ={dz:F0}";
+            if (CardMeasureInfo != null) CardMeasureInfo.Visibility = Visibility.Visible;
         }
         else if (measurePointA != null)
         {
-            TxtMeasureDistance.Text = "已选起点，请点击 3D 方块选择终点...";
-            TxtMeasureDelta.Text = $"起点: ({measurePointA.Value.X:F0}, {measurePointA.Value.Y:F0}, {measurePointA.Value.Z:F0})";
-            CardMeasureInfo.Visibility = Visibility.Visible;
-            SceneMeasureVisual.Content = null;
+            if (TxtMeasureDistance != null) TxtMeasureDistance.Text = "已选起点，请点击 3D 方块选择终点...";
+            if (TxtMeasureDelta != null) TxtMeasureDelta.Text = $"起点: ({measurePointA.Value.X:F0}, {measurePointA.Value.Y:F0}, {measurePointA.Value.Z:F0})";
+            if (CardMeasureInfo != null) CardMeasureInfo.Visibility = Visibility.Visible;
+            if (SceneMeasureVisual != null) SceneMeasureVisual.Content = null;
         }
         else
         {
-            CardMeasureInfo.Visibility = Visibility.Collapsed;
-            SceneMeasureVisual.Content = null;
+            if (CardMeasureInfo != null) CardMeasureInfo.Visibility = Visibility.Collapsed;
+            if (SceneMeasureVisual != null) SceneMeasureVisual.Content = null;
         }
     }
 
@@ -415,6 +428,8 @@ public partial class WindowSchematicViewer : Window
 
     private void UpdateCameraPosition()
     {
+        if (MainCamera == null) return;
+
         double x = targetCenter.X + cameraDistance * Math.Cos(cameraPitch) * Math.Sin(cameraYaw);
         double y = targetCenter.Y + cameraDistance * Math.Sin(cameraPitch);
         double z = targetCenter.Z + cameraDistance * Math.Cos(cameraPitch) * Math.Cos(cameraYaw);
@@ -508,7 +523,7 @@ public partial class WindowSchematicViewer : Window
 
     private void PerformRaycastHitTest(Point mousePt)
     {
-        if (currentModel == null) return;
+        if (!isInitialized || currentModel == null || SchematicViewport == null || MainCamera == null) return;
 
         try
         {
@@ -532,8 +547,9 @@ public partial class WindowSchematicViewer : Window
 
                 // 将命中点回推到方块中心整数坐标
                 Point3D insidePt = hitPt - normal * 0.1;
+                double spacing = SliderSpacing?.Value ?? 0;
                 int bx = (int)Math.Floor(insidePt.X);
-                int by = (int)Math.Floor(insidePt.Y / (1.0 + SliderSpacing.Value));
+                int by = (int)Math.Floor(insidePt.Y / (1.0 + spacing));
                 int bz = (int)Math.Floor(insidePt.Z);
 
                 if (bx >= 0 && bx < currentModel.Width && by >= 0 && by < currentModel.Height && bz >= 0 && bz < currentModel.Length)
@@ -541,18 +557,18 @@ public partial class WindowSchematicViewer : Window
                     int palIdx = currentModel.BlockGrid[bx, by, bz];
                     string blockState = (palIdx >= 0 && palIdx < currentModel.Palette.Count) ? currentModel.Palette[palIdx] : "minecraft:air";
 
-                    TxtStatus.Text = $"🎯 探测到方块: {blockState} | 坐标: ({bx}, {by + 1}, {bz})";
+                    if (TxtStatus != null) TxtStatus.Text = $"🎯 探测到方块: {blockState} | 坐标: ({bx}, {by + 1}, {bz})";
 
-                    if (RadioToolMeasure.IsChecked == true)
+                    if (RadioToolMeasure?.IsChecked == true)
                     {
                         if (measurePointA == null || measurePointB != null)
                         {
-                            measurePointA = new Point3D(bx + 0.5, (by + 0.5) * (1.0 + SliderSpacing.Value), bz + 0.5);
+                            measurePointA = new Point3D(bx + 0.5, (by + 0.5) * (1.0 + spacing), bz + 0.5);
                             measurePointB = null;
                         }
                         else
                         {
-                            measurePointB = new Point3D(bx + 0.5, (by + 0.5) * (1.0 + SliderSpacing.Value), bz + 0.5);
+                            measurePointB = new Point3D(bx + 0.5, (by + 0.5) * (1.0 + spacing), bz + 0.5);
                         }
                         UpdateMeasureVisual();
                     }
@@ -571,11 +587,13 @@ public partial class WindowSchematicViewer : Window
 
     private void UpdateLayerDisplay()
     {
-        if (ChkAllLayers.IsChecked == true)
+        if (TxtLayerDisplay == null) return;
+
+        if (ChkAllLayers?.IsChecked == true)
         {
             TxtLayerDisplay.Text = "全部层";
         }
-        else
+        else if (SliderLayer != null)
         {
             TxtLayerDisplay.Text = $"Y: {(int)SliderLayer.Value} / {SliderLayer.Maximum}";
         }
@@ -583,12 +601,14 @@ public partial class WindowSchematicViewer : Window
 
     private async void LayerControl_Changed(object sender, RoutedEventArgs e)
     {
+        if (!isInitialized) return;
         UpdateLayerDisplay();
         await Rebuild3DSceneAsync();
     }
 
     private async void SliderLayer_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
+        if (!isInitialized) return;
         UpdateLayerDisplay();
         if (ChkAllLayers != null && ChkAllLayers.IsChecked == false)
         {
@@ -598,19 +618,22 @@ public partial class WindowSchematicViewer : Window
 
     private async void SliderSpacing_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (TxtSpacingDisplay != null)
+        if (!isInitialized) return;
+        if (TxtSpacingDisplay != null && SliderSpacing != null)
             TxtSpacingDisplay.Text = $"{SliderSpacing.Value:F1}x";
         await Rebuild3DSceneAsync();
     }
 
     private void VisualToggle_Changed(object sender, RoutedEventArgs e)
     {
+        if (!isInitialized) return;
         RebuildAuxiliaryVisuals();
     }
 
     private void ToolRadio_Checked(object sender, RoutedEventArgs e)
     {
-        if (RadioToolSelect.IsChecked == true)
+        if (!isInitialized) return;
+        if (RadioToolSelect?.IsChecked == true)
         {
             measurePointA = null;
             measurePointB = null;
@@ -653,6 +676,8 @@ public partial class WindowSchematicViewer : Window
 
     private void BtnTab_Click(object sender, MouseButtonEventArgs e)
     {
+        if (BtnTabMaterials == null || BtnTabEdit == null || PanelTabMaterials == null || PanelTabEdit == null) return;
+
         if (sender == BtnTabMaterials)
         {
             BtnTabMaterials.ColorType = MyButton.ColorState.Highlight;
@@ -675,15 +700,17 @@ public partial class WindowSchematicViewer : Window
 
     private void RefreshMaterialsList()
     {
+        if (ListMaterials == null) return;
+
         if (currentModel == null)
         {
             ListMaterials.ItemsSource = null;
-            TxtMaterialKinds.Text = "种类: 0 种";
-            TxtMaterialTotal.Text = "实心方块: 0 个";
+            if (TxtMaterialKinds != null) TxtMaterialKinds.Text = "种类: 0 种";
+            if (TxtMaterialTotal != null) TxtMaterialTotal.Text = "实心方块: 0 个";
             return;
         }
 
-        var filter = TxtSearchMaterial.Text?.Trim() ?? "";
+        var filter = TxtSearchMaterial?.Text?.Trim() ?? "";
         var items = new List<MaterialItemViewModel>();
 
         var sorted = currentModel.MaterialCounts
@@ -708,8 +735,8 @@ public partial class WindowSchematicViewer : Window
         }
 
         ListMaterials.ItemsSource = items;
-        TxtMaterialKinds.Text = $"种类: {currentModel.MaterialCounts.Count} 种";
-        TxtMaterialTotal.Text = $"实心方块: {currentModel.SolidBlocks:N0} 个";
+        if (TxtMaterialKinds != null) TxtMaterialKinds.Text = $"种类: {currentModel.MaterialCounts.Count} 种";
+        if (TxtMaterialTotal != null) TxtMaterialTotal.Text = $"实心方块: {currentModel.SolidBlocks:N0} 个";
     }
 
     private void TxtSearchMaterial_TextChanged(object sender, TextChangedEventArgs e)
@@ -795,7 +822,7 @@ public partial class WindowSchematicViewer : Window
     {
         if (currentModel == null) return;
         currentModel.RotateClockwise90();
-        TxtDimensions.Text = $"尺寸: {currentModel.Width} × {currentModel.Height} × {currentModel.Length} | 实心方块: {currentModel.SolidBlocks:N0} | 总体积: {currentModel.TotalVolume:N0}";
+        if (TxtDimensions != null) TxtDimensions.Text = $"尺寸: {currentModel.Width} × {currentModel.Height} × {currentModel.Length} | 实心方块: {currentModel.SolidBlocks:N0} | 总体积: {currentModel.TotalVolume:N0}";
         ResetCameraToModel();
         await Rebuild3DSceneAsync();
         HintService.Hint("3D 投影已顺时针旋转 90°", HintType.Success);
@@ -805,7 +832,7 @@ public partial class WindowSchematicViewer : Window
     {
         if (currentModel == null) return;
         currentModel.RotateCounterClockwise90();
-        TxtDimensions.Text = $"尺寸: {currentModel.Width} × {currentModel.Height} × {currentModel.Length} | 实心方块: {currentModel.SolidBlocks:N0} | 总体积: {currentModel.TotalVolume:N0}";
+        if (TxtDimensions != null) TxtDimensions.Text = $"尺寸: {currentModel.Width} × {currentModel.Height} × {currentModel.Length} | 实心方块: {currentModel.SolidBlocks:N0} | 总体积: {currentModel.TotalVolume:N0}";
         ResetCameraToModel();
         await Rebuild3DSceneAsync();
         HintService.Hint("3D 投影已逆时针旋转 90°", HintType.Success);
@@ -835,8 +862,8 @@ public partial class WindowSchematicViewer : Window
             return;
         }
 
-        var oldName = TxtOldBlock.Text?.Trim();
-        var newName = TxtNewBlock.Text?.Trim();
+        var oldName = TxtOldBlock?.Text?.Trim();
+        var newName = TxtNewBlock?.Text?.Trim();
 
         if (string.IsNullOrEmpty(oldName) || string.IsNullOrEmpty(newName))
         {
