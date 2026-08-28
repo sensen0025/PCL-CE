@@ -232,7 +232,7 @@ public static class ModSchematic
     }
 
     /// <summary>
-    ///     获取方块的基础名称（去除命名空间与属性标签）
+    ///     获取方块的基础名称（统一带有 minecraft: 命名空间并去除属性标签）
     /// </summary>
     public static string GetBaseBlockName(string fullBlockState)
     {
@@ -240,7 +240,19 @@ public static class ModSchematic
         var name = fullBlockState;
         var bracketIdx = name.IndexOf('[');
         if (bracketIdx != -1) name = name.Substring(0, bracketIdx);
-        return name.Trim();
+        name = name.Trim();
+        if (!name.Contains(':')) name = "minecraft:" + name;
+        return name;
+    }
+
+    /// <summary>
+    ///     获取去除命名空间的简短方块名（如 "stone"）
+    /// </summary>
+    public static string GetShortBlockName(string fullBlockState)
+    {
+        var baseName = GetBaseBlockName(fullBlockState);
+        var colonIdx = baseName.IndexOf(':');
+        return colonIdx != -1 ? baseName.Substring(colonIdx + 1) : baseName;
     }
 
     /// <summary>

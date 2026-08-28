@@ -42,6 +42,10 @@ public static class ModLoader
             TaskbarItemProgressState newState;
             var newProgress = LoaderTaskbarProgressGet();
             // 若单个任务已中止，或全部任务已完成，则刷新并移除
+            // [Bug Fix] Removed the `loaderTaskbar.All(l => l.State != ModBase.LoadState.Loading)` condition
+            // because keeping finished tasks in the taskbar while others are loading causes the download manager UI 
+            // (PageSpeedLeft) to rapidly create and dispose the finished task's UI card on every 300ms Watcher tick,
+            // which breaks the download manager button. Now, we remove any completed/failed/aborted task immediately.
             foreach (var Task in loaderTaskbar)
                 if (Task.State != ModBase.LoadState.Loading)
                 {

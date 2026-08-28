@@ -9,7 +9,10 @@
         Height="780" Width="1240"
         MinHeight="600" MinWidth="960"
         WindowStartupLocation="CenterScreen"
-        Style="{StaticResource MyWindow}">
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="CanResize"
+        Icon="/Plain Craft Launcher 2;component/Images/icon.ico"
+        Background="{DynamicResource ColorBrushBackground_2}">
     <Grid Background="{DynamicResource ColorBrushBackground_2}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" /> <!-- 顶部导航与文件栏 -->

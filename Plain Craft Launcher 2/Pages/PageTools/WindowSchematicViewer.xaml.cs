@@ -510,44 +510,58 @@ public partial class WindowSchematicViewer : Window
     {
         if (currentModel == null) return;
 
-        var hitParams = new RayHitTestParameters(MainCamera.Position, MainCamera.LookDirection);
-        HitTestResult hitResult = VisualTreeHelper.HitTest(SchematicViewport, mousePt);
-
-        if (hitResult is RayMeshGeometry3DHitTestResult meshHit)
+        try
         {
-            Point3D hitPt = meshHit.PointHit;
-            Vector3D normal = meshHit.VertexWeight1 * meshHit.MeshHit.Normals[meshHit.VertexIndex1]
-                            + meshHit.VertexWeight2 * meshHit.MeshHit.Normals[meshHit.VertexIndex2]
-                            + meshHit.VertexWeight3 * meshHit.MeshHit.Normals[meshHit.VertexIndex3];
-            normal.Normalize();
+            HitTestResult hitResult = VisualTreeHelper.HitTest(SchematicViewport, mousePt);
 
-            // 将命中点回推到方块中心整数坐标
-            Point3D insidePt = hitPt - normal * 0.1;
-            int bx = (int)Math.Floor(insidePt.X);
-            int by = (int)Math.Floor(insidePt.Y / (1.0 + SliderSpacing.Value));
-            int bz = (int)Math.Floor(insidePt.Z);
-
-            if (bx >= 0 && bx < currentModel.Width && by >= 0 && by < currentModel.Height && bz >= 0 && bz < currentModel.Length)
+            if (hitResult is RayMeshGeometry3DHitTestResult meshHit && meshHit.MeshHit != null)
             {
-                int palIdx = currentModel.BlockGrid[bx, by, bz];
-                string blockState = (palIdx >= 0 && palIdx < currentModel.Palette.Count) ? currentModel.Palette[palIdx] : "minecraft:air";
+                Point3D hitPt = meshHit.PointHit;
+                Vector3D normal = new(0, 1, 0);
 
-                TxtStatus.Text = $"🎯 探测到方块: {blockState} | 坐标: ({bx}, {by + 1}, {bz})";
-
-                if (RadioToolMeasure.IsChecked == true)
+                if (meshHit.MeshHit.Normals != null &&
+                    meshHit.MeshHit.Normals.Count > meshHit.VertexIndex1 &&
+                    meshHit.MeshHit.Normals.Count > meshHit.VertexIndex2 &&
+                    meshHit.MeshHit.Normals.Count > meshHit.VertexIndex3)
                 {
-                    if (measurePointA == null || measurePointB != null)
+                    normal = meshHit.VertexWeight1 * meshHit.MeshHit.Normals[meshHit.VertexIndex1]
+                           + meshHit.VertexWeight2 * meshHit.MeshHit.Normals[meshHit.VertexIndex2]
+                           + meshHit.VertexWeight3 * meshHit.MeshHit.Normals[meshHit.VertexIndex3];
+                    if (normal.LengthSquared > 0.0001) normal.Normalize();
+                }
+
+                // 将命中点回推到方块中心整数坐标
+                Point3D insidePt = hitPt - normal * 0.1;
+                int bx = (int)Math.Floor(insidePt.X);
+                int by = (int)Math.Floor(insidePt.Y / (1.0 + SliderSpacing.Value));
+                int bz = (int)Math.Floor(insidePt.Z);
+
+                if (bx >= 0 && bx < currentModel.Width && by >= 0 && by < currentModel.Height && bz >= 0 && bz < currentModel.Length)
+                {
+                    int palIdx = currentModel.BlockGrid[bx, by, bz];
+                    string blockState = (palIdx >= 0 && palIdx < currentModel.Palette.Count) ? currentModel.Palette[palIdx] : "minecraft:air";
+
+                    TxtStatus.Text = $"🎯 探测到方块: {blockState} | 坐标: ({bx}, {by + 1}, {bz})";
+
+                    if (RadioToolMeasure.IsChecked == true)
                     {
-                        measurePointA = new Point3D(bx + 0.5, (by + 0.5) * (1.0 + SliderSpacing.Value), bz + 0.5);
-                        measurePointB = null;
+                        if (measurePointA == null || measurePointB != null)
+                        {
+                            measurePointA = new Point3D(bx + 0.5, (by + 0.5) * (1.0 + SliderSpacing.Value), bz + 0.5);
+                            measurePointB = null;
+                        }
+                        else
+                        {
+                            measurePointB = new Point3D(bx + 0.5, (by + 0.5) * (1.0 + SliderSpacing.Value), bz + 0.5);
+                        }
+                        UpdateMeasureVisual();
                     }
-                    else
-                    {
-                        measurePointB = new Point3D(bx + 0.5, (by + 0.5) * (1.0 + SliderSpacing.Value), bz + 0.5);
-                    }
-                    UpdateMeasureVisual();
                 }
             }
+        }
+        catch (Exception ex)
+        {
+            ModBase.Log(ex, "3D 射线探测失败");
         }
     }
 
